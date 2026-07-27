@@ -87,6 +87,6 @@ uv run data-notebook --help
 
 ## License
 
-Copyright &copy; 2024-2026, developers at cemc-oper.
+Copyright &copy; 2024-2026, developers at CMA Earth System Modeling And Prediction Centre.
 
 `data-notebook` is licensed under [Apache License, Version 2.0](./LICENSE).
