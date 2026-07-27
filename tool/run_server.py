@@ -1,58 +1,16 @@
-import socket
-import argparse
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+#!/usr/bin/env python3
+"""Backward-compatibility wrapper for data_notebook.server.
 
+This file preserves the old usage::
 
-def get_ip() -> str:
-    """
-    get ip address
+    python tool/run_server.py [DIRECTORY]
 
-    References
-    -----------
-    https://stackoverflow.com/questions/24196932/how-can-i-get-the-ip-address-from-a-nic-network-interface-controller-in-python
+New code should use the ``data-notebook serve`` command instead.
+"""
 
-    Returns
-    -------
-    str
-    """
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.connect(("8.8.8.8", 80))
-    return s.getsockname()[0]
+import sys
 
-
-def get_port():
-    """
-    get an available port.
-
-    References
-    ----------
-    https://stackoverflow.com/questions/1365265/on-localhost-how-do-i-pick-a-free-port-number
-
-    Returns
-    -------
-    int
-    """
-    sock = socket.socket()
-    sock.bind(('', 0))
-    return sock.getsockname()[1]
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("web_base")
-    args = parser.parse_args()
-    print(args.web_base)
-
-    host = get_ip()
-    port = get_port()
-
-    print("Starting http server...")
-    print(f"Please visit http://{host}:{port}")
-
-    server_address = ('', port)
-    httpd = HTTPServer(server_address, SimpleHTTPRequestHandler)
-    httpd.serve_forever()
-
+from data_notebook.server import main
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

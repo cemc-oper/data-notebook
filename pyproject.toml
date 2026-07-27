@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-notebook"
+dynamic = ["version"]
+description = "CEMC 数据指南示例 Jupyter 笔记本"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "developers at cemc-oper"},
+]
+keywords = ["cemc", "data", "jupyter", "notebook", "grib2"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "jupyter-book>=1,<2",
+    "matplotlib",
+    "cartopy",
+    "numpy",
+    "pandas",
+    "xarray",
+    "eccodes",
+    "cfgrib",
+    "reki",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "nbstripout",
+]
+
+[project.scripts]
+data-notebook = "data_notebook.cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/cemc-oper/data-notebook"
+Repository = "https://github.com/cemc-oper/data-notebook"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["data_notebook*"]
+
+[tool.setuptools_scm]
+fallback_version = "0.0.0"
+
+[tool.data-notebook.docs]
+source_dir = "docs"
+build_dir = "docs/_build"
+html_dir = "docs/_build/html"
+
+[tool.data-notebook.data]
+data_dir = "data"
+
+[tool.uv.sources]
+reki = { path = "../lib/reki", editable = true }

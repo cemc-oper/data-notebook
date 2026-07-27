@@ -11,7 +11,7 @@ cedarkit 目前正在开发中，包括以下工具库：
 - [cedarkit-comp](https://github.com/cemc-oper/cedarkit-comp)：气象数据计算工具库
 - [cedarkit-maps](https://github.com/cemc-oper/maps)：气象数据绘图工具库
 
-本指南以 CMA 超算平台上的数值天气预报业务系统数据为例，介绍如何使用 reki 及相关工具库来加载模式数据。
+本指南以 CMA 超算平台上的数值天气预报业务系统数据为例，介绍如何使用 reki 及相关工具库来加载模式数据。示例默认从 CMADAAS 挂载目录读取数据，也可以根据实际环境修改为本地文件路径。
 
 ```{note}
 本文所有代码均在 CMA 超算平台子系统 1 (CMA-HPC2023-SC1) 上运行，直接使用超算平台上的业务系统数据进行测试。
