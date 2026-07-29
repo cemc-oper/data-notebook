@@ -2000,7 +2000,7 @@ cov = [
     { name = "pytest-cov" },
 ]
 test = [
-    { name = "cedarkit-test-data", editable = "../lib/cedarkit-test-data" },
+    { name = "jsonschema" },
     { name = "nuwe-cmadaas", editable = "../source/nuwe-cmadaas-devel/repo/nuwe-cmadaas-python" },
     { name = "pytest" },
     { name = "scipy" },
