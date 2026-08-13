@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import subprocess
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -174,6 +175,16 @@ def get_data_file(
     return file_path
 
 
+def _copy_file(source: Path, target: Path) -> None:
+    """Copy a file, falling back to cp for FUSE mounts with read limits."""
+    try:
+        with source.open("rb") as src, target.open("wb") as dst:
+            shutil.copyfileobj(src, dst, length=1024 * 1024)
+    except OSError:
+        subprocess.run(["cp", "--reflink=never", str(source), str(target)], check=True)
+    shutil.copystat(source, target)
+
+
 def download_dataset(
         system: str,
         start_time: Optional[str] = None,
@@ -228,9 +239,11 @@ def download_dataset(
     if start_time is None:
         import pandas as pd
 
-        start_time = (
+        base_date = (
             pd.Timestamp.now("UTC").floor(freq="D") - pd.Timedelta(days=2)
-        ).strftime("%Y%m%d%H")
+        ).strftime("%Y%m%d")
+        start_hour = "06" if system == "cma-reps" else "00"
+        start_time = f"{base_date}{start_hour}"
 
     registry = SYSTEMS[system]
     data_type = registry["data_type"]
@@ -279,7 +292,7 @@ def download_dataset(
         logger.info("File already exists, skipping copy: %s", target_path)
     else:
         logger.info("Copying %s -> %s", source_path, target_path)
-        shutil.copy2(source_path, target_path)
+        _copy_file(source_path, target_path)
 
     metadata = {
         "system": system,
