@@ -47,6 +47,20 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "data_type": "cma_meso_1km/grib2/orig",
         "description": "CMA-MESO 1km 区域模式 GRIB2 产品",
     },
+    "cma-tym": {
+        "data_type": "cma_tym/grib2/orig",
+        "description": "CMA-TYM 区域台风模式 GRIB2 产品",
+    },
+    "cma-geps": {
+        "data_type": "cma_geps/grib2/orig",
+        "description": "CMA-GEPS 全球集合预报 GRIB2 产品",
+        "default_member": 1,
+    },
+    "cma-reps": {
+        "data_type": "cma_reps/grib2/orig",
+        "description": "CMA-REPS 区域集合预报 GRIB2 产品",
+        "default_member": 1,
+    },
 }
 
 
@@ -168,6 +182,7 @@ def download_dataset(
         data_class: str = "cmadaas",
         data_root: Optional[Path] = None,
         force: bool = False,
+        member: Optional[int] = None,
 ) -> Path:
     """从 CMADAAS 目录下载指定系统的数据文件到本地数据目录。
 
@@ -191,6 +206,10 @@ def download_dataset(
         数据根目录。默认使用 :func:`get_data_root` 的解析结果。
     force
         为 True 时覆盖已存在的同名文件。
+    member
+        集合成员号，仅集合预报系统支持。默认使用 :data:`SYSTEMS` 注册表中
+        的 ``default_member``（CMA-GEPS、CMA-REPS 为 1）；对无成员系统传入
+        该参数时报错。
 
     Returns
     -------
@@ -215,25 +234,37 @@ def download_dataset(
 
     registry = SYSTEMS[system]
     data_type = registry["data_type"]
+    default_member = registry.get("default_member")
+
+    if member is not None and default_member is None:
+        raise DataError(f"系统 {system} 不支持成员参数（member）")
+    if member is None:
+        member = default_member
 
     from reki.data_finder import find_local_file
 
     logger.info(
-        "Locating %s file: data_type=%s, start_time=%s, forecast_time=%s",
-        system, data_type, start_time, forecast_time,
+        "Locating %s file: data_type=%s, start_time=%s, forecast_time=%s, member=%s",
+        system, data_type, start_time, forecast_time, member,
     )
+    find_kwargs = {
+        "start_time": start_time,
+        "forecast_time": forecast_time,
+        "data_class": data_class,
+        "storage_base": storage_base,
+    }
+    if member is not None:
+        find_kwargs["number"] = member
     source_path = find_local_file(
         data_type,
-        start_time=start_time,
-        forecast_time=forecast_time,
-        data_class=data_class,
-        storage_base=storage_base,
+        **find_kwargs,
     )
     if source_path is None:
+        member_text = f", member={member}" if member is not None else ""
         raise DataError(
             f"在 CMADAAS 上找不到数据文件: data_type={data_type}, "
             f"start_time={start_time}, forecast_time={forecast_time}, "
-            f"storage_base={storage_base}"
+            f"storage_base={storage_base}{member_text}"
         )
     source_path = Path(source_path)
 
@@ -261,6 +292,7 @@ def download_dataset(
         "query": {
             "start_time": str(start_time),
             "forecast_time": str(forecast_time),
+            **({"member": member} if member is not None else {}),
         },
         "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": [

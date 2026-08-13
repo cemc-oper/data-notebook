@@ -11,6 +11,9 @@
 ```bash
 uv run data-notebook data download cma-gfs
 uv run data-notebook data download cma-meso-1km
+uv run data-notebook data download cma-tym
+uv run data-notebook data download cma-geps --member 1
+uv run data-notebook data download cma-reps --member 1
 ```
 
 查看已下载的数据：
@@ -18,5 +21,8 @@ uv run data-notebook data download cma-meso-1km
 ```bash
 uv run data-notebook data list
 ```
+
+CMA-GEPS 和 CMA-REPS 为集合预报系统，默认成员号为 1（对应 `-m001.grib2`），
+可通过 `--member <编号>` 下载其他成员；非集合预报系统不支持该参数。
 
 数据根目录可用环境变量 `DATA_NOTEBOOK_DATA_ROOT` 覆盖。

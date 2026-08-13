@@ -43,6 +43,7 @@ def cmd_data_download(args: argparse.Namespace) -> int:
             storage_base=args.storage_base,
             data_class=args.data_class,
             force=args.force,
+            member=args.member,
         )
     except DataError as exc:
         logger.error("%s", exc)
@@ -61,10 +62,13 @@ def cmd_data_list(args: argparse.Namespace) -> int:
         return 0
     for system, metadata in datasets.items():
         query = metadata.get("query", {})
+        member = query.get("member")
+        member_text = f"  成员: {member}" if member is not None else ""
         print(f"\n[{system}] {metadata.get('description', '')}")
         print(
             f"  起报时次: {query.get('start_time', '-')}"
             f"  预报时效: {query.get('forecast_time', '-')}"
+            f"{member_text}"
             f"  下载时间: {metadata.get('downloaded_at', '-')}"
         )
         for entry in metadata.get("files", []):
@@ -112,6 +116,11 @@ def register_data_commands(subparsers: argparse._SubParsersAction) -> None:
         "--force",
         action="store_true",
         help="Overwrite an existing local file",
+    )
+    download_parser.add_argument(
+        "--member",
+        type=int,
+        help="Ensemble member number for EPS systems (default: 1 for CMA-GEPS/CMA-REPS)",
     )
 
     data_subparsers.add_parser("list", help="List local datasets")
