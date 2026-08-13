@@ -35,3 +35,21 @@ parts:
           - file: cemc/cma-meso-1km/param-set-08
           - file: cemc/cma-meso-1km/param-set-09
           - file: cemc/cma-meso-1km/param-set-10
+      - file: cemc/cma-tym/index
+        sections:
+          - file: cemc/cma-tym/param-set-01
+          - file: cemc/cma-tym/param-set-02
+          - file: cemc/cma-tym/param-set-03
+          - file: cemc/cma-tym/param-set-04
+          - file: cemc/cma-tym/param-set-05
+          - file: cemc/cma-tym/param-set-06
+      - file: cemc/cma-geps/index
+        sections:
+          - file: cemc/cma-geps/param-set-01
+          - file: cemc/cma-geps/param-set-02
+          - file: cemc/cma-geps/param-set-03
+      - file: cemc/cma-reps/index
+        sections:
+          - file: cemc/cma-reps/param-set-01
+          - file: cemc/cma-reps/param-set-02
+          - file: cemc/cma-reps/param-set-03

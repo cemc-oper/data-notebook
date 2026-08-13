@@ -23,6 +23,7 @@ _COLUMNS = [
     "要素名",
     "wgrib2",
     "eccodes",
+    "GRIB key",
     "单位",
     "层次类型",
     "层次",
@@ -65,7 +66,7 @@ def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
     -------
     pandas.DataFrame
         按文件中的消息顺序排列的要素清单，包含序号、要素名、
-        wgrib2 名、eccodes 名、单位、层次、统计类型、时效、
+        wgrib2 名、eccodes 名、GRIB key、单位、层次、统计类型、时效、
         数据类型与网格类型。
     """
     # GribReader 的懒扫描逐条读取消息头，但不解码数据段。
@@ -92,6 +93,7 @@ def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
                 "要素名": field.name,
                 "wgrib2": attrs.get("wgrib2_name"),
                 "eccodes": attrs.get("eccodes_name", "unknown"),
+                "GRIB key": f"({param_key[0]}, {param_key[1]}, {param_key[2]})",
                 "单位": param_registry.get(param_key, {}).get("unit") or "unknown",
                 "层次类型": level_type,
                 "层次": level,
