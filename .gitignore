@@ -71,6 +71,13 @@ instance/
 # Sphinx documentation
 docs/_build/
 
+# Jupyter Book v2 local template (downloaded manually, not versioned)
+docs/_templates/
+
+# Jupyter Book v1 config kept for reference (not versioned)
+docs/._config.yml.bak
+docs/._toc.yml.bak
+
 # PyBuilder
 .pybuilder/
 target/

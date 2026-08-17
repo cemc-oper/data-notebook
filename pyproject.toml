@@ -23,7 +23,8 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "jupyter-book>=1,<2",
+    "jupyter-book>=2,<3",
+    "mystmd",
     "matplotlib",
     "cartopy",
     "numpy",

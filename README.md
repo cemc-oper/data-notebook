@@ -47,7 +47,13 @@ CMA-GEPS 和 CMA-REPS 为集合预报系统，默认成员号为 1（对应 `-m0
 uv run data-notebook build
 ```
 
-强制重新构建所有页面：
+跳过笔记本执行（使用已有输出）：
+
+```bash
+uv run data-notebook build --no-execute
+```
+
+强制重新执行所有笔记本：
 
 ```bash
 uv run data-notebook build --all
@@ -67,6 +73,12 @@ uv run data-notebook clean
 
 ```bash
 uv run data-notebook serve
+```
+
+使用 MyST 实时预览服务器（编辑即刷新）：
+
+```bash
+uv run data-notebook start
 ```
 
 也可以使用旧式入口：
