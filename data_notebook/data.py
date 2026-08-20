@@ -48,6 +48,10 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "data_type": "cma_meso_1km/grib2/orig",
         "description": "CMA-MESO 1km 区域模式 GRIB2 产品",
     },
+    "cma-meso-3km": {
+        "data_type": "cma_meso_3km/grib2/orig",
+        "description": "CMA-MESO 3km 区域快速更新循环模式 GRIB2 产品",
+    },
     "cma-tym": {
         "data_type": "cma_tym/grib2/orig",
         "description": "CMA-TYM 区域台风模式 GRIB2 产品",

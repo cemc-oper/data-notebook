@@ -21,6 +21,7 @@ uv sync
 ```bash
 uv run data-notebook data download cma-gfs
 uv run data-notebook data download cma-meso-1km
+uv run data-notebook data download cma-meso-3km
 uv run data-notebook data download cma-tym
 uv run data-notebook data download cma-geps --member 1
 uv run data-notebook data download cma-reps --member 1

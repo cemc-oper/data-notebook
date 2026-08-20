@@ -12,6 +12,7 @@ cedarkit 是 CEMC 地球系统数据分析和可视化工具套件 (**C**EMC **E
 
 - CMA-GFS：全球预报系统
 - CMA-MESO 1KM：区域 1 公里预报系统
+- CMA-MESO 3KM：区域 3 公里快速更新循环预报系统
 - CMA-TYM：区域台风预报系统
 - CMA-GEPS：全球集合预报系统
 - CMA-REPS：区域集合预报系统
