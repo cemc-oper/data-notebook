@@ -29,8 +29,6 @@ _COLUMNS = [
     "层次",
     "统计类型",
     "时效",
-    "数据类型",
-    "网格类型",
 ]
 
 
@@ -42,16 +40,6 @@ def _get_level_info(field):
         if field.coords[coord_name].size == 1:
             return coord_name, field.coords[coord_name].item()
     return None, None
-
-
-def _get_grid_type(field):
-    """根据经纬度坐标或 GRIB 属性判断网格类型。"""
-    latitude = field.coords.get("latitude")
-    longitude = field.coords.get("longitude")
-    if latitude is not None and longitude is not None:
-        if latitude.size > 1 and longitude.size > 1:
-            return "regular_ll"
-    return field.attrs.get("GRIB_gridType", "unknown")
 
 
 def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
@@ -66,8 +54,7 @@ def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
     -------
     pandas.DataFrame
         按文件中的消息顺序排列的要素清单，包含序号、要素名、
-        wgrib2 名、eccodes 名、GRIB key、单位、层次、统计类型、时效、
-        数据类型与网格类型。
+        wgrib2 名、eccodes 名、GRIB key、单位、层次、统计类型与时效。
     """
     # GribReader 的懒扫描逐条读取消息头，但不解码数据段。
     reader = from_source("file", path=file_path)
@@ -99,8 +86,6 @@ def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
                 "层次": level,
                 "统计类型": attrs.get("GRIB_stepType"),
                 "时效": attrs.get("GRIB_stepRange"),
-                "数据类型": attrs.get("GRIB_dataType"),
-                "网格类型": _get_grid_type(field),
             }
         )
 
