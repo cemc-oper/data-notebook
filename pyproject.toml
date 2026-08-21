@@ -32,7 +32,7 @@ dependencies = [
     "xarray",
     "eccodes",
     "cfgrib",
-    "reki",
+    "reki>=2026.8.1",
     "pyyaml",
 ]
 
