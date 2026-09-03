@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 authors = [
-    {name = "developers at cemc-oper"},
+    {name = "Wang Dapeng", email="perillaroc@gmail.com"},
 ]
 keywords = ["cemc", "data", "jupyter", "notebook", "grib2"]
 classifiers = [
@@ -32,7 +32,7 @@ dependencies = [
     "xarray",
     "eccodes",
     "cfgrib",
-    "reki>=2026.8.1",
+    "reki>=2026.9.0",
     "pyyaml",
 ]
 

@@ -1,21 +1,16 @@
 """GRIB2 要素清单生成。
 
-本模块基于 reki 现有的 GRIB reader 与要素注册表，扫描 GRIB2 文件中
-的全部消息头，并返回一个用于展示的 pandas DataFrame。
+本模块基于 reki 公开的元数据清单 API（``FieldList.ls``），扫描 GRIB2 文件中的
+全部消息头（不解码数据段），并返回一个用于展示的 pandas DataFrame。
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 import pandas as pd
 from reki import from_source
-
-#: 永远不作为层次坐标的公共坐标。
-_NON_LEVEL_COORDS = frozenset(
-    {"time", "step", "valid_time", "latitude", "longitude", "number"}
-)
 
 _COLUMNS = [
     "序号",
@@ -29,15 +24,58 @@ _COLUMNS = [
     "时效",
 ]
 
+#: 从 ``FieldList.ls`` 取用的元数据列；后五列是 GRIB reader 放入 extra 的键。
+#: 部分字段（如 GRAPES 专有要素）没有 wgrib2 短名，``ls`` 对缺失的
+#: extra 键返回 NA，后续统一显示为 ``-``。
+_LS_KEYS = (
+    "index",
+    "parameter",
+    "cemc_name",
+    "wgrib2_name",
+    "level_type",
+    "level",
+    "step_type",
+    "step",
+    "time_range",
+    "discipline",
+    "parameterCategory",
+    "parameterNumber",
+)
 
-def _get_level_info(field):
-    """从字段坐标中识别层次类型与层次值。"""
-    for coord_name in field.coords:
-        if coord_name in _NON_LEVEL_COORDS:
-            continue
-        if field.coords[coord_name].size == 1:
-            return coord_name, field.coords[coord_name].item()
-    return None, None
+#: reki 公开 API 将两个常见层次类型规范化为短名，清单展示沿用 ecCodes 原始名。
+_LEVEL_TYPE_DISPLAY = {"pl": "isobaricInhPa", "sfc": "surface"}
+
+
+def _element_name(record) -> str:
+    """按 cemc > eccodes > wgrib2 > ``d_c_n`` 的优先级确定要素名。"""
+    cemc_name = record["cemc_name"]
+    if cemc_name is not None and not pd.isna(cemc_name):
+        return cemc_name
+    parameter = record["parameter"]
+    if parameter and parameter != "unknown":
+        return parameter
+    wgrib2_name = record["wgrib2_name"]
+    if wgrib2_name is not None and not pd.isna(wgrib2_name):
+        return wgrib2_name
+    return f"{record['discipline']}_{record['parameterCategory']}_{record['parameterNumber']}"
+
+
+def _format_hours(value: pd.Timedelta) -> str:
+    hours = value.total_seconds() / 3600
+    return str(int(hours)) if hours == int(hours) else str(hours)
+
+
+def _format_step(step, time_range) -> Optional[str]:
+    """将时效格式化为 ecCodes ``stepRange`` 风格的小时数字符串。
+
+    累积/平均等带统计区间的字段显示为 ``起始-结束``（如 ``0-24``），
+    瞬时场只显示结束时效（如 ``24``）。
+    """
+    if step is None or pd.isna(step):
+        return None
+    if time_range is not None and not pd.isna(time_range) and time_range > pd.Timedelta(0):
+        return f"{_format_hours(step - time_range)}-{_format_hours(step)}"
+    return _format_hours(step)
 
 
 def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
@@ -53,38 +91,39 @@ def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
     pandas.DataFrame
         按文件中的消息顺序排列的要素清单，包含序号、要素名、
         wgrib2 名、eccodes 名、GRIB key、层次、统计类型与时效。
-    """    # GribReader 的懒扫描逐条读取消息头，但不解码数据段。
-    reader = from_source("file", path=file_path)
-    arrays = reader.sel(lazy=True)._scan_lazy_arrays(
-        None, None, None, None, None, {}
-    )
-    if arrays is None:
+    """
+    fields = from_source("file", path=file_path).all()
+    listing = fields.ls(_LS_KEYS)
+    if listing.empty:
         return pd.DataFrame(columns=_COLUMNS)
 
     rows = []
-    for count, field in enumerate(arrays, start=1):
-        attrs = field.attrs
-        param_key = (
-            attrs.get("GRIB_discipline"),
-            attrs.get("GRIB_parameterCategory"),
-            attrs.get("GRIB_parameterNumber"),
-        )
-        level_type, level = _get_level_info(field)
-        wgrib2_name = attrs.get("wgrib2_name") or "-"
-        eccodes_name = attrs.get("eccodes_name") or "-"
-        if eccodes_name == "unknown":
+    for _, record in listing.iterrows():
+        eccodes_name = record["parameter"]
+        if not eccodes_name or eccodes_name == "unknown":
             eccodes_name = "-"
+        wgrib2_name = record["wgrib2_name"]
+        if wgrib2_name is None or pd.isna(wgrib2_name):
+            wgrib2_name = "-"
+        level_type = record["level_type"]
+        if level_type is not None and not pd.isna(level_type):
+            level_type = _LEVEL_TYPE_DISPLAY.get(level_type, level_type)
+        else:
+            level_type = None
         rows.append(
             {
-                "序号": count,
-                "要素名": field.name,
+                "序号": int(record["index"]) + 1,
+                "要素名": _element_name(record),
                 "wgrib2": wgrib2_name,
                 "eccodes": eccodes_name,
-                "GRIB key": f"({param_key[0]}, {param_key[1]}, {param_key[2]})",
+                "GRIB key": (
+                    f"({record['discipline']}, {record['parameterCategory']}, "
+                    f"{record['parameterNumber']})"
+                ),
                 "层次类型": level_type,
-                "层次": level,
-                "统计类型": attrs.get("GRIB_stepType"),
-                "时效": attrs.get("GRIB_stepRange"),
+                "层次": record["level"],
+                "统计类型": record["step_type"],
+                "时效": _format_step(record["step"], record["time_range"]),
             }
         )
 
