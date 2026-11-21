@@ -14,7 +14,7 @@ uv sync
 
 各系统的 `param-set-*.ipynb` 使用公共参数库 v3 和独立 GRIB2 映射 v5。运行这些页时，Jupyter kernel 使用包含 `b6033df` 的本地 `reki` checkout，或安装打包了这两份资源的 `reki` wheel。
 
-运行页首的准备单元格后，可在每个要素条目下直接选场。数据源只传 GRIB2 文件路径。示例展示 `parameter` 具名查询、GRIB2 原生键查询，以及适用的 ecCodes 短名或已登记的别名，并就地核对报文序号和原始字节。`parameter` 接受规范名和稳定 ID，例如 `glw` 和 `cedarkit.glw.raw`。要素表中的 WGRIB2 名称若已登记为别名，也可作为 `parameter`，如 `APCP`。`glw`、`gsw`、`hfx` 可直接用要素名读取文件原值，`field.to_xarray()` 解码格点数据。
+运行页首的准备单元格后，可独立运行每种查询方式的单元格。数据源只传 GRIB2 文件路径。示例展示 `parameter` 具名查询、GRIB2 原生键查询，以及适用的 ecCodes 短名或已登记的别名。每个查询单元格都核对报文序号和原始字节。`parameter` 接受规范名和稳定 ID，例如 `glw` 和 `cedarkit.glw.raw`。要素表中的 WGRIB2 名称若已登记为别名，也可作为 `parameter`，如 `APCP`。`glw`、`gsw`、`hfx` 可直接用要素名读取文件原值，`field.to_xarray()` 解码格点数据。
 
 ## 数据准备
 
