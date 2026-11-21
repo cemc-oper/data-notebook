@@ -64,4 +64,5 @@ html_dir = "docs/_build/html"
 data_dir = "data"
 
 [tool.uv.sources]
+cedarkit-query = { path = "../lib/cedarkit-query", editable = true }
 reki = { path = "../lib/reki", editable = true }
