@@ -74,6 +74,7 @@ site:
       url: https://github.com/cemc-oper/data-notebook/issues
   options:
     folders: true
+    favicon: _static/favicon.svg
   parts:
     primary_sidebar_footer: |
       Made with data-notebook

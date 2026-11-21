@@ -1,16 +1,21 @@
 """GRIB2 要素清单生成。
 
-本模块基于 reki 公开的元数据清单 API（``FieldList.ls``），扫描 GRIB2 文件中的
-全部消息头（不解码数据段），并返回一个用于展示的 pandas DataFrame。
+本模块用 reki 的 GRIB2 报头迭代器和 ecCodes 生成清单。展示名称来自
+CEMC 要素表和 ecCodes 报头，网格值保留在原文件中。
 """
 
 from __future__ import annotations
 
+from contextlib import closing
 from pathlib import Path
 from typing import Optional, Union
 
+import eccodes
 import pandas as pd
-from reki import from_source
+from reki.grib_io import iter_grib2_headers
+from reki.readers.grib._header_metadata import time_metadata_from_message
+
+from ._grib_labels import GRIB_LABELS
 
 _COLUMNS = [
     "序号",
@@ -24,40 +29,51 @@ _COLUMNS = [
     "时效",
 ]
 
-#: 从 ``FieldList.ls`` 取用的元数据列；后五列是 GRIB reader 放入 extra 的键。
-#: 部分字段（如 GRAPES 专有要素）没有 wgrib2 短名，``ls`` 对缺失的
-#: extra 键返回 NA，后续统一显示为 ``-``。
-_LS_KEYS = (
-    "index",
-    "parameter",
-    "cemc_name",
-    "wgrib2_name",
-    "level_type",
-    "level",
-    "step_type",
-    "step",
-    "time_range",
-    "discipline",
-    "parameterCategory",
-    "parameterNumber",
-)
-
-#: reki 公开 API 将两个常见层次类型规范化为短名，清单展示沿用 ecCodes 原始名。
-_LEVEL_TYPE_DISPLAY = {"pl": "isobaricInhPa", "sfc": "surface"}
+def _get(message, key, value_type=None):
+    try:
+        return eccodes.codes_get(message, key, value_type)
+    except (eccodes.KeyValueNotFoundError, eccodes.WrongTypeError):
+        return None
 
 
-def _element_name(record) -> str:
-    """按 cemc > eccodes > wgrib2 > ``d_c_n`` 的优先级确定要素名。"""
-    cemc_name = record["cemc_name"]
-    if cemc_name is not None and not pd.isna(cemc_name):
-        return cemc_name
-    parameter = record["parameter"]
-    if parameter and parameter != "unknown":
-        return parameter
-    wgrib2_name = record["wgrib2_name"]
-    if wgrib2_name is not None and not pd.isna(wgrib2_name):
-        return wgrib2_name
-    return f"{record['discipline']}_{record['parameterCategory']}_{record['parameterNumber']}"
+def _fixed_surface(message, end):
+    surface_type = _get(message, f"typeOf{end}FixedSurface", int)
+    if surface_type is None or surface_type == 255:
+        return None, None
+    scale_key = f"scaleFactorOf{end}FixedSurface"
+    value_key = f"scaledValueOf{end}FixedSurface"
+    scale = _get(message, scale_key)
+    value = _get(message, value_key)
+    if scale is None or value is None or any(
+        eccodes.codes_is_missing(message, key) for key in (scale_key, value_key)
+    ):
+        return surface_type, None
+    level = value * 10.0 ** -scale
+    return surface_type, level / 100 if surface_type == 100 else level
+
+
+def _display_names(message, triple, step_type, time_range):
+    cemc, wgrib2, variants = GRIB_LABELS.get(triple, (None, None, ()))
+    if variants:
+        first_type, first_level = _fixed_surface(message, "First")
+        second_type, second_level = _fixed_surface(message, "Second")
+        facts = {
+            "first_level_type": first_type,
+            "first_level": first_level,
+            "second_level_type": second_type,
+            "second_level": second_level,
+            "stepType": step_type,
+            "time_range_hours": time_range / pd.Timedelta(hours=1) if time_range is not None else None,
+        }
+        for conditions, label in variants:
+            if all(expected is None or facts[key] == expected for key, expected in conditions.items()):
+                cemc = label
+                break
+    short_name = _get(message, "shortName")
+    if short_name == "unknown":
+        short_name = None
+    display = cemc or short_name or wgrib2 or "_".join(map(str, triple))
+    return display, wgrib2 or "-", short_name or "-"
 
 
 def _format_hours(value: pd.Timedelta) -> str:
@@ -92,40 +108,27 @@ def get_grib2_inventory(file_path: Union[str, Path]) -> pd.DataFrame:
         按文件中的消息顺序排列的要素清单，包含序号、要素名、
         wgrib2 名、eccodes 名、GRIB key、层次、统计类型与时效。
     """
-    fields = from_source("file", path=file_path).all()
-    listing = fields.ls(_LS_KEYS)
-    if listing.empty:
-        return pd.DataFrame(columns=_COLUMNS)
-
     rows = []
-    for _, record in listing.iterrows():
-        eccodes_name = record["parameter"]
-        if not eccodes_name or eccodes_name == "unknown":
-            eccodes_name = "-"
-        wgrib2_name = record["wgrib2_name"]
-        if wgrib2_name is None or pd.isna(wgrib2_name):
-            wgrib2_name = "-"
-        level_type = record["level_type"]
-        if level_type is not None and not pd.isna(level_type):
-            level_type = _LEVEL_TYPE_DISPLAY.get(level_type, level_type)
-        else:
-            level_type = None
-        rows.append(
-            {
-                "序号": int(record["index"]) + 1,
-                "要素名": _element_name(record),
-                "wgrib2": wgrib2_name,
-                "eccodes": eccodes_name,
-                "GRIB key": (
-                    f"({record['discipline']}, {record['parameterCategory']}, "
-                    f"{record['parameterNumber']})"
-                ),
-                "层次类型": level_type,
-                "层次": record["level"],
-                "统计类型": record["step_type"],
-                "时效": _format_step(record["step"], record["time_range"]),
-            }
-        )
+    with closing(iter_grib2_headers(file_path)) as headers:
+        for header in headers:
+            message = header.handle
+            triple = tuple(_get(message, key) for key in ("discipline", "parameterCategory", "parameterNumber"))
+            step_type = _get(message, "stepType")
+            time = time_metadata_from_message(message)
+            name, wgrib2_name, eccodes_name = _display_names(message, triple, step_type, time["time_range"])
+            rows.append(
+                {
+                    "序号": header.ordinal + 1,
+                    "要素名": name,
+                    "wgrib2": wgrib2_name,
+                    "eccodes": eccodes_name,
+                    "GRIB key": str(triple),
+                    "层次类型": _get(message, "typeOfLevel"),
+                    "层次": _get(message, "level"),
+                    "统计类型": step_type,
+                    "时效": _format_step(time["step"], time["time_range"]),
+                }
+            )
 
     return pd.DataFrame(rows, columns=_COLUMNS)
 
