@@ -12,7 +12,7 @@ uv sync
 
 `reki` 等未发布到 PyPI 的依赖通过本地可编辑安装提供，路径配置见 `pyproject.toml` 中的 `[tool.uv.sources]`。
 
-各系统的 `param-set-*.ipynb` 使用 CedarKit 1.6-09 的公共参数库 v2 和独立 GRIB2 映射 v4。运行这些页时，可在 Jupyter kernel 中安装对应的 reki 候选 wheel，或使用包含 1.6-09 的本地 reki checkout。要素表保留各工具的名称，代码示例通过 CedarKit 规范名或稳定 ID 选场，并与原生键查询核对原报文。
+各系统的 `param-set-*.ipynb` 使用公共参数库 v3 和独立 GRIB2 映射 v5。运行这些页时，Jupyter kernel 使用包含 `b6033df` 的本地 `reki` checkout，或安装打包了这两份资源的 `reki` wheel。要素表保留各工具的名称。代码只传 GRIB2 文件路径，用 CedarKit 规范名或稳定 ID 选场，再与原生键查询核对原报文。`glw`、`gsw`、`hfx` 按名称读取文件原值。
 
 ## 数据准备
 
