@@ -13,6 +13,7 @@ from typing import Optional, Union
 import eccodes
 import pandas as pd
 from reki.grib_io import iter_grib2_headers
+from reki.grib_names import get_wgrib2_name
 from reki.readers.grib._header_metadata import time_metadata_from_message
 
 from ._grib_labels import GRIB_LABELS
@@ -53,7 +54,8 @@ def _fixed_surface(message, end):
 
 
 def _display_names(message, triple, step_type, time_range):
-    cemc, wgrib2, variants = GRIB_LABELS.get(triple, (None, None, ()))
+    cemc, _, variants = GRIB_LABELS.get(triple, (None, None, ()))
+    wgrib2 = get_wgrib2_name(message)
     if variants:
         first_type, first_level = _fixed_surface(message, "First")
         second_type, second_level = _fixed_surface(message, "Second")
