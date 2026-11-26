@@ -67,6 +67,23 @@ project:
             - file: cemc/cma-reps/param-set-03.ipynb
 site:
   title: CEMC Data Guide
+  nav:
+    - title: 快速开始
+      url: /started/getting-started
+    - title: CEMC 数据
+      children:
+        - title: CMA-GFS
+          url: /cemc/cma-gfs
+        - title: CMA-MESO 1KM
+          url: /cemc/cma-meso-1km
+        - title: CMA-MESO 3KM
+          url: /cemc/cma-meso-3km
+        - title: CMA-TYM
+          url: /cemc/cma-tym
+        - title: CMA-GEPS
+          url: /cemc/cma-geps
+        - title: CMA-REPS
+          url: /cemc/cma-reps
   actions:
     - title: GitHub
       url: https://github.com/cemc-oper/data-notebook
@@ -75,7 +92,7 @@ site:
   options:
     folders: true
     favicon: _static/favicon.svg
+    logo_text: CEMC Data Guide
   parts:
-    primary_sidebar_footer: |
-      Made with data-notebook
+    primary_sidebar_footer: _site/sidebar-footer.md
   template: _templates/book-theme
