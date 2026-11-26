@@ -14,7 +14,7 @@ uv sync
 
 各系统的 `param-set-*.ipynb` 使用公共参数库 v3、独立 GRIB2 映射 v5 和 wgrib2 短名表。Jupyter kernel 使用包含三种名称解析的本地 `reki` checkout 或相应的 wheel。
 
-运行页首的准备单元格后，可独立运行每种查询方式的单元格。数据源只传 GRIB2 文件路径。要素页的具名查询和 GRIB2 原生键查询均核对报文序号和原始字节。`parameter=` 依次匹配 CedarKit 名称、别名或 ID、wgrib2 大写短名（如 `TMP`）、ecCodes `shortName`（如 `gh`）。重名时用 `cedarkit:`、`wgrib2:` 或 `eccodes:` 指定名称来源，例如 `wgrib2:APCP`。`glw`、`gsw`、`hfx` 可直接用要素名读取文件原值，`field.to_xarray()` 解码格点数据。
+运行页首的准备单元格后，可独立运行每种查询方式的单元格。数据源只传 GRIB2 文件路径。每种查询方式各展示一条报文，并核对所选报文的序号和原始字节。多层要素可以用不同层次演示各读法。`parameter=` 依次匹配 CedarKit 名称、别名或 ID、wgrib2 大写短名（如 `TMP`）、ecCodes `shortName`（如 `gh`）。重名时用 `cedarkit:`、`wgrib2:` 或 `eccodes:` 指定名称来源，例如 `wgrib2:APCP`。`glw`、`gsw`、`hfx` 可直接用要素名读取文件原值，`field.to_xarray()` 解码格点数据。
 
 ## 数据准备
 
